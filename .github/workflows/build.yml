@@ -12,26 +12,44 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Extract Project
+      - name: Extract Android Project
         run: |
           unzip -q T8-AI-Customized-Android-Project.zip -d source
 
-      - name: Build APK
+      - name: Verify Custom View Files
+        run: |
+          cd source/jarvis-master
+          echo "Checking Android source files..."
+
+          find app/src/main/java -type f -name "*.kt" | sort
+
+          test -f app/src/main/java/com/jarvis/assistant/ui/ArcReactorView.kt
+          test -f app/src/main/java/com/jarvis/assistant/ui/IslandViews.kt
+
+          grep -n "class ArcReactorView" app/src/main/java/com/jarvis/assistant/ui/ArcReactorView.kt
+          grep -n "class IslandFrame" app/src/main/java/com/jarvis/assistant/ui/IslandViews.kt
+          grep -n "class LevelBars" app/src/main/java/com/jarvis/assistant/ui/IslandViews.kt
+
+      - name: Build T8 AI APK
         working-directory: source/jarvis-master
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew clean assembleDebug --no-build-cache --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: T8-AI-APK
           path: source/jarvis-master/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
